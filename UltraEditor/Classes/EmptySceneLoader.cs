@@ -13,6 +13,8 @@ using UnityEngine.SceneManagement;
 /// <summary> Handles loading and accessing the empty scene. </summary>
 public static class EmptySceneLoader
 {
+    static string[] tips = { "Welcome!", "Hi!", "Welcome to <levelname>", "I'm tired.", "Hi! I'm a terminal", "I despise you", "I don't like you", "Entertain me", "Get away", "Disappear", "Get out of my sight", "Entry 17", "I live in despair", ":3", ":c", "You piss me of", "Shut the fuck up", "I hate people who hate people...", "...but I hate you more", "duviz, why server no work" };
+
     /// <summary> Whether its already loaded. </summary>
     private static bool _loaded = false;
 
@@ -49,7 +51,7 @@ public static class EmptySceneLoader
     }
 
     /// <summary> Loads the Empty level. </summary>
-    public static Coroutine LoadLevel() => 
+    public static Coroutine LoadLevel() =>
         Plugin.Instance.StartCoroutine(LoadLevelAsync());
 
     /// <summary> Asynchronously loads the Empty level. </summary>
@@ -71,16 +73,16 @@ public static class EmptySceneLoader
             while (!_loaded) yield return null;
         }
 
-        if (SceneHelper.CurrentScene.StartsWith(EditorManager.EditorSceneName)) 
+        if (SceneHelper.CurrentScene.StartsWith(EditorManager.EditorSceneName))
             SceneHelper.LastScene = SceneHelper.CurrentScene;
-        
+
         SceneHelper.CurrentScene = EditorManager.EditorSceneName;
         if (forceLevelGUID != "" && forceSave == "?" && !forceEditor)
-            SceneHelper.CurrentScene = EditorManager.EditorSceneName+"."+forceLevelGUID;
+            SceneHelper.CurrentScene = EditorManager.EditorSceneName + "." + forceLevelGUID;
 
         AsyncOperation sceneload = SceneManager.LoadSceneAsync("Assets/ULTRAEDITOR/Empty Editor Scene.unity");
 
-        // wait til its loaded 
+        // wait til its loaded
         while (!sceneload.isDone) yield return null;
 
         Plugin.LogInfo("Scene loaded!");
@@ -96,11 +98,13 @@ public static class EmptySceneLoader
     public static string pKills = "";
     public static string pStyle = "";
     public static bool forceLevelCanOpenEditor = false;
-    public static string forceLevelLayer = "CUSTOM LEVEL";
+    public static string forceLevelLayer = defaultLayerName;
     public static string forceLevelImage = "null";
 
-    /// <summary> Loads the actual editor or level once you enter the scene. </summary>
-    /// <remarks>(THIS IS WRITTEN BY DUVIZ NOT BY ME PLEASE THIS WASNT ME)</remarks>
+    const string defaultLayerName = "CUSTOM LEVEL";
+    const string defaultChallenge = "(NO CHALLENGE)";
+
+    /// <summary> Loads the actual editor or level once the player enter the scene. </summary>
     public static IEnumerator LoadEditor()
     {
         if (forceEditor)
@@ -109,7 +113,7 @@ public static class EmptySceneLoader
             forceLevelCanOpenEditor = false;
             while (!NewMovement.Instance.activated && SceneHelper.PendingScene == null) { yield return null; }
             OpenEditor();
-            forceLevelLayer = "CUSTOM LEVEL";
+            forceLevelLayer = defaultLayerName;
         }
 
         else if (forceSave != "")
@@ -117,12 +121,14 @@ public static class EmptySceneLoader
             EditorManager.canOpenEditor = false;
             EditorManager.Create();
             EditorManager.DeleteScene(true);
-            string levelName = forceSave.Replace(".uterus", "");
-            if (forceSave != "?")
+            string levelName = forceSave.Replace(".uterus", ""); // FIXME - the uterus should only be removed on the last occurence
+            bool flagFromSave = forceSave != "?";
+
+            if (flagFromSave)
             {
                 EditorManager.Instance.LoadShit(forceSave);
                 forceLevelCanOpenEditor = false;
-                forceLevelLayer = "CUSTOM LEVEL";
+                forceLevelLayer = defaultLayerName;
             }
             else
             {
@@ -142,49 +148,84 @@ public static class EmptySceneLoader
 
                 StockMapInfo.Instance.assets.LargeImage = forceLevelImage;
             }
-            List<GameObject> secrets = [];
-            int ind = 0;
-            foreach (Bonus secret in UnityObject.FindObjectsOfType<Bonus>(true))
-            {
-                secret.secretNumber = ind;
-                secrets.Add(secret.gameObject);
-                ind++;
-            }
-            LevelInfoObject lio = GameObject.FindObjectOfType<LevelInfoObject>();
-            StatsManager.Instance.secretObjects = secrets.ToArray();
+
+            var upperLevelName = levelName.ToUpper();
+
             EditorManager.Instance.CreateUI();
-            StockMapInfo.Instance.levelName = levelName.ToUpper();
-            StockMapInfo.Instance.layerName = StockMapInfo.Instance.layerName.Replace("EMPTY", forceLevelLayer);
-            StockMapInfo.Instance.assets.LargeText = levelName.ToUpper();
-            string[] tips = ["Welcome!", "Hi!", $"Welcome to {levelName}", "I'm tired.", "Hi! I'm a terminal", "I despise you", "I don't like you", "Entertain me", "Get away", "Disappear", "Get out of my sight", "Entry 17", "I live in despair", ":3", ":c", "You piss me of", "Shut the fuck up", "I hate people who hate people...", "...but I hate you more", "duviz, why server no work"];
-            if (lio != null)
+
+            var secrets = GetSecrets();
+            StatsManager.Instance.secretObjects = secrets.ToArray();
+            StockMapInfo.Instance.levelName = upperLevelName;
+            StockMapInfo.Instance.layerName = StockMapInfo.Instance.layerName.Replace("EMPTY", forceLevelLayer); // empty is in the default layername
+            StockMapInfo.Instance.assets.LargeText = upperLevelName;
+
+            LevelInfoObject levelInfo = GameObject.FindObjectOfType<LevelInfoObject>();
+
+            if (levelInfo)
             {
-                StockMapInfo.Instance.tipOfTheDay = new ScriptableObjects.TipOfTheDay() { tip = lio.tipOfTheDay };
-                StockMapInfo.Instance.layerName = lio.levelLayer;
-                if (lio.levelName != "%SAVE%")
-                    StockMapInfo.Instance.levelName = lio.levelName;
-                GameObject.FindObjectOfType<FinalDoorOpener>(true).startMusic = lio.playMusicOnDoorOpen;
+                var flagIsSave = levelInfo.levelName == "%SAVE%";
+                StockMapInfo.Instance.tipOfTheDay = new ScriptableObjects.TipOfTheDay() { tip = levelInfo.tipOfTheDay };
+                StockMapInfo.Instance.layerName = levelInfo.levelLayer;
+                if (!flagIsSave) StockMapInfo.Instance.levelName = levelInfo.levelName;
+                GameObject.FindObjectOfType<FinalDoorOpener>(true).startMusic = levelInfo.playMusicOnDoorOpen;
             }
             else
-                StockMapInfo.Instance.tipOfTheDay = new ScriptableObjects.TipOfTheDay() { tip = tips[UnityEngine.Random.Range(0, tips.Length)] };
-            ShopZone[] sz = UnityObject.FindObjectsOfType<ShopZone>(true);
-            foreach (var s in sz)
             {
-                s.tipOfTheDay?.text = StockMapInfo.Instance.tipOfTheDay.tip;
+                SetTipOfTheDay(levelName);
             }
+
+            SetShopTipOfTheDay();
+
             StockMapInfo.Instance.assets.LargeText = StockMapInfo.Instance.levelName.ToUpper();
-            LevelNamePopup.Instance.Invoke("Start", 0);
+            LevelNamePopup.Instance.Invoke("Start", 0); // trigger start event to update level name :3
             DiscordController.Instance.FetchSceneActivity(SceneHelper.CurrentScene);
             SteamController.Instance.FetchSceneActivity(SceneHelper.CurrentScene);
         }
-        
+
         StatsManager.Instance.gameObject.AddComponent<FogFadeController>();
         StatsManager.Instance.gameObject.AddComponent<TimeTracker>();
-        ChallengeManager.Instance.challengePanel.transform.parent.Find("ChallengeText").GetComponent<TMP_Text>().text = "(NO CHALLENGE)";
+
         MusicManager.Instance.battleTheme.outputAudioMixerGroup = AudioMixerController.Instance.musicGroup;
         MusicManager.Instance.cleanTheme.outputAudioMixerGroup = AudioMixerController.Instance.musicGroup;
         MusicManager.Instance.bossTheme.outputAudioMixerGroup = AudioMixerController.Instance.musicGroup;
         MusicManager.Instance.GetComponent<AudioSource>().outputAudioMixerGroup = AudioMixerController.Instance.musicGroup;
+
+        // TODO this thing is super delicate and could break in any update so have it in mind
+        // signs of it would be music not working or straight up the challenge being something weird that's not default
+        ChallengeManager.Instance.challengePanel.transform.parent.Find("ChallengeText").GetComponent<TMP_Text>().text = defaultChallenge;
+    }
+
+
+    public static List<GameObject> GetSecrets()
+    {
+        List<GameObject> secrets = [];
+        int bonusIndex = 0;
+        foreach (Bonus secret in UnityObject.FindObjectsOfType<Bonus>(true))
+        {
+            secret.secretNumber = bonusIndex;
+            secrets.Add(secret.gameObject);
+            bonusIndex++;
+        }
+
+        return secrets;
+    }
+
+
+    public static void SetTipOfTheDay(string levelName)
+    {
+        StockMapInfo.Instance.tipOfTheDay = new ScriptableObjects.TipOfTheDay()
+        {
+            tip = tips[UnityEngine.Random.Range(0, tips.Length)].Replace("<levelname>", levelName)
+        };
+    }
+
+    public static void SetShopTipOfTheDay()
+    {
+        ShopZone[] shopZone = UnityObject.FindObjectsOfType<ShopZone>(true);
+        foreach (var s in shopZone)
+        {
+            s.tipOfTheDay?.text = StockMapInfo.Instance.tipOfTheDay.tip;
+        }
     }
 
     /// <summary> Tries to open the editor. </summary>

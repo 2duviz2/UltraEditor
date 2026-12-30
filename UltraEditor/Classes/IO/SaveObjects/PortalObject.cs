@@ -27,10 +27,12 @@ public class PortalObject : SavableObject
     public Portal portal;
 
     /// <summary> Position and rotation for the entry portal. </summary>
-    public Vector3 PortalEntrancePos = new(0f, 0f, -10f), PortalEntranceRot = new (0f, 180f, 0f);
+    public Vector3 PortalEntrancePos = new(0f, 0f, -10f), PortalEntranceRot = new(0f, 180f, 0f);
 
     /// <summary> Position and rotation for the exit portal. </summary>
     public Vector3 PortalExitPos = new(0f, 0f, 10f), PortalExitRot = Vector3.zero;
+
+    bool lastEditorOpen = false;
 
     /// <summary> Creates the portals and setups the portal meowmeowmeow </summary>
     public void Awake()
@@ -62,7 +64,7 @@ public class PortalObject : SavableObject
         PortalExit.transform.eulerAngles = PortalExitRot;
 
         // set up the portals
-        portal = gameObject.AddComponent<Portal>();
+        portal = gameObject.GetOrAddComponent<Portal>();
         portal.shape = new PlaneShape() { width = PortalWidth, height = PortalHeight };
 
         // set transforms for the entry/exit portals
@@ -71,8 +73,7 @@ public class PortalObject : SavableObject
 
         // bleeehhhh extra stuff :P
         portal.maxRecursions = MaxRecursions;
-        portal.supportInfiniteRecursion = true;
-        portal.renderSettings = (PortalSideFlags)(-1);
+        portal.renderSettings = PortalSideFlags.Enter | PortalSideFlags.Exit;
 
         // re-enable the portals
         PortalEntrance.SetActive(true);
@@ -86,6 +87,12 @@ public class PortalObject : SavableObject
     /// <summary> Updates the portal.shape whenever u change it and also warns u if ur stupid and try to scale the portal children themselves. </summary>
     public override void Tick()
     {
+        if (EditorManager.Instance.editorOpen != lastEditorOpen)
+        {
+            lastEditorOpen = EditorManager.Instance.editorOpen;
+            portal.renderSettings = (lastEditorOpen ? PortalSideFlags.None : (PortalSideFlags.Enter | PortalSideFlags.Exit));
+        }
+
         if (portal?.shape is PlaneShape shape && (shape.width != PortalWidth || shape.height != PortalHeight))
             portal.shape = new PlaneShape() { width = PortalWidth, height = PortalHeight };
 
@@ -112,8 +119,8 @@ public class PortalObject : SavableObject
             return;
 
         // half width and height since that all we need :3
-        float width =  PortalWidth/2f;
-        float height = PortalHeight/2f;
+        float width = PortalWidth / 2f;
+        float height = PortalHeight / 2f;
 
         LineMat ??= new(DefaultReferenceManager.Instance.masterShader);
 
@@ -138,7 +145,7 @@ public class PortalObject : SavableObject
             ]);
 
             // draw arrow
-            Draw(col * 1.5f, GL.LINES, 
+            Draw(col * 1.5f, GL.LINES,
             [
                 Vector3.zero,
                 new(0f, 0f, -5f)

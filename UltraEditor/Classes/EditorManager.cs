@@ -64,12 +64,12 @@ public class EditorManager : MonoBehaviour
 
     public void Undo()
     {
-        if (UndoActions.Count == 0) 
+        if (UndoActions.Count == 0)
             return;
 
         IEditorAction lastAction = UndoActions[^1];
         RedoActions.Add(lastAction);
-        UndoActions.RemoveAt(UndoActions.Count-1);
+        UndoActions.RemoveAt(UndoActions.Count - 1);
 
         lastAction.UndoPop();
     }
@@ -81,7 +81,7 @@ public class EditorManager : MonoBehaviour
 
         IEditorAction nextAction = RedoActions[^1];
         UndoActions.Add(nextAction);
-        RedoActions.RemoveAt(RedoActions.Count-1);
+        RedoActions.RemoveAt(RedoActions.Count - 1);
 
         nextAction.RedoPop();
     }
@@ -756,10 +756,20 @@ public class EditorManager : MonoBehaviour
             else
                 cameraSelector.UnselectObject();
 
-            GameObject stored = Instantiate(toDestroy);
-            stored.SetActive(false);
-            stored.name = "HIDEINHIERARCHY";
-            AddToUndo(new DeleteAction(stored, toDestroy.activeSelf, toDestroy.transform.parent, toDestroy.name));
+            var portal = toDestroy.GetComponent<PortalObject>();
+            var isPortal = portal != null;
+
+            if (isPortal)
+            {
+                portal.portal.renderSettings = ULTRAKILL.Portal.PortalSideFlags.None;
+            }
+            else
+            {
+                GameObject stored = Instantiate(toDestroy);
+                stored.SetActive(false);
+                stored.name = "HIDEINHIERARCHY";
+                AddToUndo(new DeleteAction(stored, toDestroy.activeSelf, toDestroy.transform.parent, toDestroy.name));
+            }
 
             Destroy(toDestroy);
             if (toParent != null)

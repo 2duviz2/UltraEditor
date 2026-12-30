@@ -16,7 +16,7 @@ public class Plugin : BaseUnityPlugin
 {
     public const string GUID = "duviz.ultrakill.ultraeditor";
     public const string Name = "UltraEditor";
-    public const string Version = "0.2.0";
+    public const string Version = "0.2.1";
     public const string ExpectedBuildGUID = "cd2a9e08be6e44379c465e9b5d8b4fc2"; // 17d4
 
     public static Plugin Instance;
@@ -48,7 +48,7 @@ public class Plugin : BaseUnityPlugin
         Input.GetKey(CtrlKey) && !Input.GetKey(ShiftKey) && Input.GetKeyDown(KeyCode.Z);
 
     public static bool IsRedoPressed() =>
-        Input.GetKey(CtrlKey) && 
+        Input.GetKey(CtrlKey) &&
             (
                 (Input.GetKey(ShiftKey) && Input.GetKeyDown(KeyCode.Z))  // ctrl+shift+z
                 || Input.GetKeyDown(KeyCode.Y) // ctrl+y
@@ -64,10 +64,8 @@ public class Plugin : BaseUnityPlugin
     {
         if (Application.buildGUID != ExpectedBuildGUID)
         {
-            Logger.LogFatal("Incompatible game version!" +
-                $"\nGUID: {Application.buildGUID} EXPECTED: {ExpectedBuildGUID}");
+            LogError("Incompatible game version!" + $"\nGUID: {Application.buildGUID} EXPECTED: {ExpectedBuildGUID}");
 
-            Destroy(this);
             return;
         }
 
@@ -163,6 +161,7 @@ public class Plugin : BaseUnityPlugin
         if (File.Exists(uri))
             return;
 
+        // TODO replace this with a dedicated server
         uri = "https://ultraeditor-proxy.fredayddd321ewq.workers.dev/" + uri;
     }
 }
