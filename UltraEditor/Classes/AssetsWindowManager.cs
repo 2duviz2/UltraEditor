@@ -94,7 +94,8 @@ public class AssetsWindowManager : MonoBehaviour
     /// <summary> Searches for some assets uwu </summary>
     public void SearchFor(string search)
     {
-        if (search == "") {
+        if (search == "")
+        {
             CurrentFolder = StartingFolder;
             Refresh();
             return;
@@ -102,22 +103,33 @@ public class AssetsWindowManager : MonoBehaviour
 
         // tolower cuz like yea :3
         search = search.ToLower();
-        // search the prefab addressables for any key that isnt black listed and whose name contains the search string
-        List<string> keys = AssHelper.GetPrefabAddressableKeys(
-            key => !BlacklistedKeys.Contains(key) // mrrrp miaow
-                    && Path.GetFileNameWithoutExtension(key.ToLower()).Contains(search));
-
-        // search the folders for any folders whose name contains the search string
-        List<string> folders = [.. Folders.Keys.Where(f => Path.GetFileNameWithoutExtension(f[..^1].ToLower()).Contains(search))];
-
         CurrentFolder = "Search: " + search;
-        Refresh(keys, folders);
-        if (!HasChangedFolder)
-            WarnAboutFolders();
+        bool anyFolderFlag = search.StartsWith("*");
+        if (anyFolderFlag) search = search.Substring(1); // remove the * from the search
+
+        if (anyFolderFlag)
+        {
+            // search the prefab addressables for any key that isnt black listed and whose name contains the search string
+            List<string> keys = AssHelper.GetPrefabAddressableKeys(
+                key => !BlacklistedKeys.Contains(key) // mrrrp miaow
+                        && Path.GetFileNameWithoutExtension(key.ToLower()).Contains(search));
+
+            // search the folders for any folders whose name contains the search string
+            List<string> folders = [.. Folders.Keys.Where(f => Path.GetFileNameWithoutExtension(f[..^1].ToLower()).Contains(search))];
+            Refresh(keys, folders);
+            if (!HasChangedFolder)
+                WarnAboutFolders();
+        }
+        else
+        {
+            List<string> keys = Folders[StartingFolder].Where(x => x.ToLower().Contains(search)).ToList();
+            Refresh(keys, forcePreview: true);
+        }
+
     }
 
     /// <summary> Refreshes the items in the assets window. </summary>
-    public void Refresh(List<string> keys = null, List<string> folders = null)
+    public void Refresh(List<string> keys = null, List<string> folders = null, bool forcePreview = false)
     {
         if (keys == null && !Folders.TryGetValue(CurrentFolder, out keys))
             return;
@@ -151,7 +163,7 @@ public class AssetsWindowManager : MonoBehaviour
 
             newAssetItem.gameObject.SetActive(true);
 
-            if (CurrentFolder == StartingFolder && EditorManager.canOpenEditor)
+            if ((CurrentFolder == StartingFolder || forcePreview) && EditorManager.canOpenEditor)
                 newAssetItem.SetPreview(key);
             else
                 newAssetItem.assetItemPreview.gameObject.SetActive(false);
@@ -172,7 +184,7 @@ public class AssetsWindowManager : MonoBehaviour
     public void CreatePreviewCamera()
     {
         PreviewTexture = new(100, 100, 16);
-        
+
         PreviewCamera = new GameObject("Preview camera").AddComponent<Camera>();
         PreviewCamera.transform.position = new Vector3(0, -10000, 0);
         PreviewCamera.cullingMask = LayerMask.GetMask("Invisible");
