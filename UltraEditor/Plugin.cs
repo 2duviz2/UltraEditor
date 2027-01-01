@@ -16,7 +16,7 @@ public class Plugin : BaseUnityPlugin
 {
     public const string GUID = "duviz.ultrakill.ultraeditor";
     public const string Name = "UltraEditor";
-    public const string Version = "0.2.1";
+    public const string Version = "0.3.0";
     public const string ExpectedBuildGUID = "cd2a9e08be6e44379c465e9b5d8b4fc2"; // 17d4
 
     public static Plugin Instance;
@@ -163,5 +163,6 @@ public class Plugin : BaseUnityPlugin
 
         // TODO replace this with a dedicated server
         uri = "https://ultraeditor-proxy.fredayddd321ewq.workers.dev/" + uri;
+        // uri = "https://ultraeditor-proxy.fredayddd321ewq.workers.dev/" + Uri.EscapeDataString(uri); // Work in progress solution
     }
 }

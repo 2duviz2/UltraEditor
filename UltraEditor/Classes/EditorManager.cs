@@ -400,42 +400,39 @@ public class EditorManager : MonoBehaviour
     void SetupButtons()
     {
         Transform buttons = editorCanvas.transform.GetChild(0).GetChild(4).GetChild(1);
-        Transform fileB = buttons.GetChild(0).GetChild(3);
-        Transform editB = buttons.GetChild(1).GetChild(3);
-        Transform addB = buttons.GetChild(2).GetChild(3);
-        Transform viewB = buttons.GetChild(3).GetChild(3);
-        Transform helpB = buttons.GetChild(4).GetChild(3);
+        Transform tabFile = buttons.GetChild(0).GetChild(3);
+        Transform tabEdit = buttons.GetChild(1).GetChild(3);
+        Transform tabAdd = buttons.GetChild(2).GetChild(3);
+        Transform tabView = buttons.GetChild(3).GetChild(3);
+        Transform tabHelp = buttons.GetChild(4).GetChild(3);
         // File
-        fileB.GetChild(1).GetComponent<Button>().onClick.AddListener(() =>
+        tabFile.GetChild(1).GetComponent<Button>().onClick.AddListener(() =>
         {
             TryToLoadShit();
         });
 
-        fileB.GetChild(2).GetComponent<Button>().onClick.AddListener(() =>
+        tabFile.GetChild(2).GetComponent<Button>().onClick.AddListener(() =>
         {
             TryToSaveShit();
         });
 
-        fileB.GetChild(3).GetComponent<Button>().onClick.AddListener(() =>
+        tabFile.GetChild(3).GetComponent<Button>().onClick.AddListener(() =>
         {
-            string path = $"{Application.persistentDataPath}/ULTRAEDITOR";
-            if (!Directory.Exists(path))
-                Directory.CreateDirectory(path);
-            Application.OpenURL($"file://{path}");
+            OpenFolder();
         });
 
-        fileB.GetChild(4).GetComponent<Button>().onClick.AddListener(() =>
+        tabFile.GetChild(4).GetComponent<Button>().onClick.AddListener(() =>
         {
             DeleteScene(true);
             SetAlert("Scene deleted!", "Info!", new Color(1, 0.5f, 0.25f));
         });
 
-        fileB.GetChild(5).GetComponent<Button>().onClick.AddListener(() =>
+        tabFile.GetChild(5).GetComponent<Button>().onClick.AddListener(() =>
         {
             StartCoroutine(GoToBackupScene());
         });
 
-        fileB.GetChild(6).GetComponent<Button>().onClick.AddListener(() =>
+        tabFile.GetChild(6).GetComponent<Button>().onClick.AddListener(() =>
         {
             SetAlert("Couldn't copy scene!");
             GUIUtility.systemCopyBuffer = GetSceneJson();
@@ -443,74 +440,74 @@ public class EditorManager : MonoBehaviour
         });
 
         // Edit
-        editB.GetChild(1).GetComponent<Button>().onClick.AddListener(() =>
+        tabEdit.GetChild(1).GetComponent<Button>().onClick.AddListener(() =>
         {
             ToggleSelectedObject();
         });
 
-        editB.GetChild(2).GetComponent<Button>().onClick.AddListener(() =>
+        tabEdit.GetChild(2).GetComponent<Button>().onClick.AddListener(() =>
         {
             DeleteSelectedObject();
         });
 
-        editB.GetChild(3).GetComponent<Button>().onClick.AddListener(() =>
+        tabEdit.GetChild(3).GetComponent<Button>().onClick.AddListener(() =>
         {
             DuplicateSelectedObject();
         });
 
-        editB.GetChild(4).GetComponent<Button>().onClick.AddListener(() =>
+        tabEdit.GetChild(4).GetComponent<Button>().onClick.AddListener(() =>
         {
             RebuildNavmesh(true);
         });
 
         // Add
-        addB.GetChild(1).GetComponent<Button>().onClick.AddListener(() =>
+        tabAdd.GetChild(1).GetComponent<Button>().onClick.AddListener(() =>
         {
             CreateCube();
         });
 
-        addB.GetChild(2).GetComponent<Button>().onClick.AddListener(() =>
+        tabAdd.GetChild(2).GetComponent<Button>().onClick.AddListener(() =>
         {
             CreateCube(true);
         });
 
-        addB.GetChild(3).GetComponent<Button>().onClick.AddListener(() =>
+        tabAdd.GetChild(3).GetComponent<Button>().onClick.AddListener(() =>
         {
             CreateCube(true, false);
         });
 
-        addB.GetChild(4).GetComponent<Button>().onClick.AddListener(() =>
+        tabAdd.GetChild(4).GetComponent<Button>().onClick.AddListener(() =>
         {
             CreateCubeFloor(new Vector3(25, 1, 25));
         });
 
-        addB.GetChild(5).GetComponent<Button>().onClick.AddListener(() =>
+        tabAdd.GetChild(5).GetComponent<Button>().onClick.AddListener(() =>
         {
             CreateCubeFloor(new Vector3(25, 10, 1));
         });
 
-        addB.GetChild(6).GetComponent<Button>().onClick.AddListener(() =>
+        tabAdd.GetChild(6).GetComponent<Button>().onClick.AddListener(() =>
         {
             CreateCube(pos: new Vector3(0.00f, 90.00f, 4.25f), layer: "Invisible", objName: "Invisible cube", matType: MaterialChoser.materialTypes.NoCollision);
         });
 
-        addB.GetChild(7).GetComponent<Button>().onClick.AddListener(() =>
+        tabAdd.GetChild(7).GetComponent<Button>().onClick.AddListener(() =>
         {
             TryToGroupName();
         });
 
         // View
-        viewB.GetChild(1).GetComponent<Button>().onClick.AddListener(() =>
+        tabView.GetChild(1).GetComponent<Button>().onClick.AddListener(() =>
         {
             ChangeCameraCullingLayers(-1);
         });
 
-        viewB.GetChild(2).GetComponent<Button>().onClick.AddListener(() =>
+        tabView.GetChild(2).GetComponent<Button>().onClick.AddListener(() =>
         {
             ChangeCameraCullingLayers(defaultCullingMask);
         });
 
-        viewB.GetChild(3).GetComponent<Button>().onClick.AddListener(() =>
+        tabView.GetChild(3).GetComponent<Button>().onClick.AddListener(() =>
         {
             friendlyAdvancedInspector = true;
             SetAlert("Advanced inspector will enable more options and is meant for people who have gotten used to the editor.", "Warning!");
@@ -518,19 +515,19 @@ public class EditorManager : MonoBehaviour
             lastHierarchy = [];
         });
 
-        viewB.GetChild(4).GetComponent<Button>().onClick.AddListener(() =>
+        tabView.GetChild(4).GetComponent<Button>().onClick.AddListener(() =>
         {
             friendlyAdvancedInspector = false;
             UpdateInspector();
             lastHierarchy = [];
         });
 
-        viewB.GetChild(5).GetComponent<Button>().onClick.AddListener(() =>
+        tabView.GetChild(5).GetComponent<Button>().onClick.AddListener(() =>
         {
             ChangeLighting(0);
         });
 
-        viewB.GetChild(6).GetComponent<Button>().onClick.AddListener(() =>
+        tabView.GetChild(6).GetComponent<Button>().onClick.AddListener(() =>
         {
             ChangeLighting(1);
         });
@@ -2003,12 +2000,21 @@ public class EditorManager : MonoBehaviour
         return SceneJsonSaver.GetSceneJson();
     }
 
+    public static void OpenFolder()
+    {
+        string path = $"{Application.persistentDataPath}/ULTRAEDITOR";
+        if (!Directory.Exists(path))
+            Directory.CreateDirectory(path);
+        Application.OpenURL($"file://{path}");
+    }
+
     public static void StaticLoadPopup(GameObject canvas)
     {
         GameObject loadScenePopup = canvas.transform.GetChild(0).GetChild(8).gameObject;
         TMP_InputField field = loadScenePopup.transform.GetChild(5).GetChild(0).GetComponent<TMP_InputField>();
         TMP_Text foundComponents = loadScenePopup.transform.GetChild(2).GetComponent<TMP_Text>();
         Button addButton = loadScenePopup.transform.GetChild(4).GetComponent<Button>();
+        Button openFolderButton = loadScenePopup.transform.GetChild(6).GetComponent<Button>();
 
         loadScenePopup.SetActive(true);
 
@@ -2016,6 +2022,7 @@ public class EditorManager : MonoBehaviour
 
         field.onValueChanged.RemoveAllListeners();
         addButton.onClick.RemoveAllListeners();
+        openFolderButton.onClick.RemoveAllListeners();
         field.onValueChanged.AddListener((string val) =>
         {
             sceneResults.Clear();
@@ -2069,6 +2076,11 @@ public class EditorManager : MonoBehaviour
                     EmptySceneLoader.LoadLevel();
                 }
             }
+        });
+
+        openFolderButton.onClick.AddListener(() =>
+        {
+            OpenFolder();
         });
     }
 
